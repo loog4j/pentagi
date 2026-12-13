@@ -150,6 +150,7 @@ describe('UserProvider and the Apollo store of the tab', () => {
                     ? {
                           data: {
                               agentLogs: [],
+                              deafGuardEvents: [],
                               flow: {
                                   __typename: 'Flow',
                                   createdAt: '2026-01-01T00:00:00Z',

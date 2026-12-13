@@ -171,6 +171,12 @@ var ErrToolcallsInvalidRequest = NewHttpError(400, "Toolcalls.InvalidRequest", "
 var ErrToolcallsNotFound = NewHttpError(404, "Toolcalls.NotFound", "toolcall not found")
 var ErrToolcallsInvalidData = NewHttpError(500, "Toolcalls.InvalidData", "invalid toolcall data")
 
+// deafguard
+
+var ErrDeafGuardInvalidRequest = NewHttpError(400, "DeafGuard.InvalidRequest", "invalid deaf guard request data")
+var ErrDeafGuardLocked = NewHttpError(403, "DeafGuard.Locked", "deaf guard settings are locked by DEAF_GUARD_LOCKED")
+var ErrDeafGuardUnavailable = NewHttpError(503, "DeafGuard.Unavailable", "deaf guard is not configured")
+
 // anonymize
 
 var ErrAnonymizeInvalidRequest = NewHttpError(400, "Anonymize.InvalidRequest", "invalid anonymize request data")

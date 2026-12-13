@@ -186,6 +186,7 @@ Where a test lives and what it is called decide whether anyone finds it again. E
 | `pkg/providers/` | LLM adapters. `provider/` holds the interface, the `ProviderType` constants and `AllProviderTypes`; `pconfig/` the per-agent model config; `openaicompat/` the shared OpenAI-shaped door; `embeddings/` a separate axis |
 | `pkg/tools/` | The agent tool-call layer: schemas (`registry.go`), dispatcher (`executor.go`), and the tools — terminal, code, browser, memory, knowledge, `web_search` over `searchers/` |
 | `pkg/docker/` | Docker SDK wrapper for the per-flow sandbox containers |
+| `pkg/deafguard/` | Deaf Guard: parses each terminal command and file write the way the shell would run it and blocks what the live policy forbids; `config.DeafGuard` holds the policy, `customExecutor.screen` calls it (see `backend/docs/deaf-guard.md`) |
 | `pkg/csum/` | Chain summarization for LLM context management, over the `chainAST` in `pkg/cast/` |
 | `pkg/templates/` | Embedded agent prompts (`prompts/*.tmpl`) and the validator that checks a user-edited prompt still renders |
 | `pkg/graphiti/` | HTTP client for the Graphiti knowledge-graph service. It does not speak Neo4j |

@@ -267,6 +267,7 @@ func buildFlowWorker(
 	executor.SetVectorStoreLogProvider(workers.vslw)
 	executor.SetToolCallLogProvider(workers.tclw)
 	executor.SetKnowledgeProvider(pub)
+	executor.SetDeafGuardEventProvider(pub)
 	executor.SetGraphitiClient(fwc.provs.GraphitiClient())
 
 	flowCtx := &FlowContext{
@@ -436,6 +437,7 @@ func LoadFlowWorker(ctx context.Context, flow database.Flow, fwc flowWorkerCtx) 
 	executor.SetVectorStoreLogProvider(workers.vslw)
 	executor.SetToolCallLogProvider(workers.tclw)
 	executor.SetKnowledgeProvider(pub)
+	executor.SetDeafGuardEventProvider(pub)
 	executor.SetGraphitiClient(fwc.provs.GraphitiClient())
 
 	flowCtx := &FlowContext{

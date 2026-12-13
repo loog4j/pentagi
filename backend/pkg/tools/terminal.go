@@ -149,21 +149,7 @@ func (t *terminal) Handle(ctx context.Context, name string, args json.RawMessage
 			return "", fmt.Errorf("failed to unmarshal file action: %w", err)
 		}
 
-		if action.Action == "" {
-			// The LLM occasionally omits the required 'action' field even though the
-			// tool schema marks it required. The intent is almost always unambiguous
-			// from the other fields present, so infer it instead of failing the call
-			// outright and burning a tool-call-fixer round-trip on something that
-			// doesn't need one.
-			switch {
-			case action.Diff != "":
-				action.Action = EditFile
-			case action.Content != "":
-				action.Action = WriteFile
-			default:
-				action.Action = ReadFile
-			}
-		}
+		action.Action = inferFileOp(action)
 
 		logger = logger.WithFields(logrus.Fields{
 			"action": action.Action,
@@ -615,4 +601,21 @@ func truncateString(s string, maxLen int) string {
 		return s
 	}
 	return s[:maxLen] + "... [truncated full size is " + strconv.Itoa(len(s)) + " bytes]"
+}
+
+// inferFileOp returns the file operation a call asks for. The LLM occasionally
+// omits the required action even though the schema marks it required; the
+// payload fields make the intent unambiguous, so it is inferred rather than
+// spending a tool-call-fixer round-trip. The Deaf Guard screens calls with the
+// same inference, so what it checks is what the handler runs.
+func inferFileOp(action FileAction) FileOp {
+	switch {
+	case action.Action != "":
+		return action.Action
+	case action.Diff != "":
+		return EditFile
+	case action.Content != "":
+		return WriteFile
+	}
+	return ReadFile
 }

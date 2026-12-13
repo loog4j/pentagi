@@ -6,6 +6,7 @@ export const listOrder = {
     apiTokens: 'newestFirst',
     assistantLogs: 'chronological',
     assistants: 'newestFirst',
+    deafGuardEvents: 'unmirrored',
     flowFiles: 'unmirrored',
     flows: 'newestFirst',
     flowTemplates: 'newestFirst',

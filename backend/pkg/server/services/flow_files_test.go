@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"pentagi/pkg/database"
+	"pentagi/pkg/deafguard"
 	"pentagi/pkg/docker"
 	"pentagi/pkg/flowfiles"
 	"pentagi/pkg/graph/model"
@@ -3877,6 +3878,7 @@ func (p *captureFlowPublisher) ToolCallLogUpdated(_ context.Context, _ database.
 func (p *captureFlowPublisher) AssistantLogAdded(_ context.Context, _ database.Assistantlog) {}
 func (p *captureFlowPublisher) AssistantLogUpdated(_ context.Context, _ database.Assistantlog, _ bool) {
 }
+func (p *captureFlowPublisher) DeafGuardEventAdded(_ context.Context, _ deafguard.Event) {}
 func (p *captureFlowPublisher) KnowledgeDocumentCreated(_ context.Context, _ *model.KnowledgeDocument) {
 }
 

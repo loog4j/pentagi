@@ -501,6 +501,16 @@ PentAGI includes sophisticated multi-layered agent supervision mechanisms to ens
 
 **Performance Impact**: Adds planning overhead but significantly improves completion rates and reduces redundant work
 
+### Deaf Guard
+- **Checks before it runs**: Every `terminal` command and every `file` write is classified before it reaches the sandbox, with the command parsed the way the shell runs it: quotes, `sh -c` and `eval` strings, command substitutions, wrappers such as `sudo` and `xargs`, interpreter one-liners and heredocs are all opened up
+- **Fails closed**: A command the guard cannot see through, such as a name built from a variable or decoded data piped into a shell, is blocked as hidden execution
+- **Modes**: `log` (record only), `warn` (block the BLOCK tier), `enforce` (block the BLOCK and WARN tiers)
+- **Live policy**: Settings → Security changes the mode for every flow at once, running ones included, for users holding `deafguard.edit` (admins); `DEAF_GUARD_LOCKED=true` pins the policy to the environment
+- **Flow UI**: The Deaf Guard tab on a flow shows its recent verdicts
+- **Configurable**: `DEAF_GUARD_ENABLED` (default: true), `DEAF_GUARD_MODE` (default: log), `DEAF_GUARD_LOCKED` (default: false)
+
+Full reference: [`backend/docs/deaf-guard.md`](backend/docs/deaf-guard.md).
+
 ### Tool Call Limits (Always Active)
 - **Hard Limits**: Prevent runaway executions regardless of supervision mode status
 - **Differentiated by Agent Type**:

@@ -108,6 +108,7 @@ const buildWire = () => {
                 : {
                       data: {
                           agentLogs: [],
+                          deafGuardEvents: [],
                           flow: flowRow(id),
                           messageLogs: [],
                           screenshots: [],

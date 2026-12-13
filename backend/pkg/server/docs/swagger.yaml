@@ -599,6 +599,35 @@ definitions:
     - date
     - stats
     type: object
+  models.DeafGuardConfig:
+    properties:
+      enabled:
+        example: true
+        type: boolean
+      locked:
+        example: false
+        type: boolean
+      mode:
+        enum:
+        - log
+        - warn
+        - enforce
+        example: enforce
+        type: string
+    type: object
+  models.DeafGuardConfigUpdate:
+    properties:
+      enabled:
+        example: true
+        type: boolean
+      mode:
+        enum:
+        - log
+        - warn
+        - enforce
+        example: enforce
+        type: string
+    type: object
   models.EmailChange:
     properties:
       current_password:
@@ -2534,6 +2563,74 @@ paths:
       summary: Retrieve containers list
       tags:
       - Containers
+  /deafguard/config:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: deaf guard policy received successful
+          schema:
+            allOf:
+            - $ref: '#/definitions/SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.DeafGuardConfig'
+              type: object
+        "403":
+          description: getting deaf guard policy not permitted
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "503":
+          description: deaf guard is not configured
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Retrieve Deaf Guard policy
+      tags:
+      - Settings
+    put:
+      consumes:
+      - application/json
+      description: Applies to every flow at once, running flows included, until the
+        server restarts and DEAF_GUARD_* apply again.
+      parameters:
+      - description: policy fields to change
+        in: body
+        name: json
+        required: true
+        schema:
+          $ref: '#/definitions/models.DeafGuardConfigUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: deaf guard policy updated successful
+          schema:
+            allOf:
+            - $ref: '#/definitions/SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.DeafGuardConfig'
+              type: object
+        "400":
+          description: invalid deaf guard request data
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "403":
+          description: changing deaf guard policy not permitted or locked
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "503":
+          description: deaf guard is not configured
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Change Deaf Guard policy
+      tags:
+      - Settings
   /flows/:
     get:
       parameters:

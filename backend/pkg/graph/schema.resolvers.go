@@ -1632,6 +1632,15 @@ func (r *queryResolver) AssistantLogs(ctx context.Context, flowID int64, assista
 	return converter.ConvertAssistantLogs(logs), nil
 }
 
+// DeafGuardEvents is the resolver for the deafGuardEvents field.
+func (r *queryResolver) DeafGuardEvents(ctx context.Context, flowID int64) ([]*model.DeafGuardEvent, error) {
+	if _, err := validatePermissionWithFlowID(ctx, "termlogs.view", flowID, r.DB); err != nil {
+		return nil, err
+	}
+
+	return converter.ConvertDeafGuardEvents(r.Config.DeafGuard.Recent(flowID)), nil
+}
+
 // UsageStatsTotal is the resolver for the usageStatsTotal field.
 func (r *queryResolver) UsageStatsTotal(ctx context.Context) (*model.UsageStats, error) {
 	uid, _, err := validatePermission(ctx, "usage.view")
@@ -2849,6 +2858,16 @@ func (r *subscriptionResolver) AssistantLogUpdated(ctx context.Context, flowID i
 	}
 
 	return r.Subscriptions.NewFlowSubscriber(uid, flowID).AssistantLogUpdated(ctx)
+}
+
+// DeafGuardEventAdded is the resolver for the deafGuardEventAdded field.
+func (r *subscriptionResolver) DeafGuardEventAdded(ctx context.Context, flowID int64) (<-chan *model.DeafGuardEvent, error) {
+	uid, err := validatePermissionWithFlowID(ctx, "termlogs.subscribe", flowID, r.DB)
+	if err != nil {
+		return nil, err
+	}
+
+	return r.Subscriptions.NewFlowSubscriber(uid, flowID).DeafGuardEventAdded(ctx)
 }
 
 // ProviderCreated is the resolver for the providerCreated field.

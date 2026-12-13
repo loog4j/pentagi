@@ -187,6 +187,20 @@ type ComplexityRoot struct {
 		Stats func(childComplexity int) int
 	}
 
+	DeafGuardEvent struct {
+		Action    func(childComplexity int) int
+		Allowed   func(childComplexity int) int
+		Category  func(childComplexity int) int
+		Command   func(childComplexity int) int
+		FlowID    func(childComplexity int) int
+		ID        func(childComplexity int) int
+		Mode      func(childComplexity int) int
+		Reason    func(childComplexity int) int
+		Risk      func(childComplexity int) int
+		Tier      func(childComplexity int) int
+		Timestamp func(childComplexity int) int
+	}
+
 	DefaultPrompt struct {
 		Template  func(childComplexity int) int
 		Type      func(childComplexity int) int
@@ -484,6 +498,7 @@ type ComplexityRoot struct {
 		AgentLogs                       func(childComplexity int, flowID int64) int
 		AssistantLogs                   func(childComplexity int, flowID int64, assistantID int64) int
 		Assistants                      func(childComplexity int, flowID int64) int
+		DeafGuardEvents                 func(childComplexity int, flowID int64) int
 		Flow                            func(childComplexity int, flowID int64) int
 		FlowFiles                       func(childComplexity int, flowID int64) int
 		FlowStatsByFlow                 func(childComplexity int, flowID int64) int
@@ -573,6 +588,7 @@ type ComplexityRoot struct {
 		AssistantLogAdded        func(childComplexity int, flowID int64) int
 		AssistantLogUpdated      func(childComplexity int, flowID int64) int
 		AssistantUpdated         func(childComplexity int, flowID int64) int
+		DeafGuardEventAdded      func(childComplexity int, flowID int64) int
 		FlowCreated              func(childComplexity int) int
 		FlowDeleted              func(childComplexity int) int
 		FlowFileAdded            func(childComplexity int, flowID int64) int
@@ -818,6 +834,7 @@ type QueryResolver interface {
 	VectorStoreLogs(ctx context.Context, flowID int64) ([]*model.VectorStoreLog, error)
 	ToolCallLogs(ctx context.Context, flowID int64) ([]*model.ToolCallLog, error)
 	AssistantLogs(ctx context.Context, flowID int64, assistantID int64) ([]*model.AssistantLog, error)
+	DeafGuardEvents(ctx context.Context, flowID int64) ([]*model.DeafGuardEvent, error)
 	UsageStatsTotal(ctx context.Context) (*model.UsageStats, error)
 	UsageStatsByPeriod(ctx context.Context, period model.UsageStatsPeriod, timezone *string) ([]*model.DailyUsageStats, error)
 	UsageStatsByProvider(ctx context.Context) ([]*model.ProviderUsageStats, error)
@@ -872,6 +889,7 @@ type SubscriptionResolver interface {
 	ToolCallLogUpdated(ctx context.Context, flowID int64) (<-chan *model.ToolCallLog, error)
 	AssistantLogAdded(ctx context.Context, flowID int64) (<-chan *model.AssistantLog, error)
 	AssistantLogUpdated(ctx context.Context, flowID int64) (<-chan *model.AssistantLog, error)
+	DeafGuardEventAdded(ctx context.Context, flowID int64) (<-chan *model.DeafGuardEvent, error)
 	ProviderCreated(ctx context.Context) (<-chan *model.ProviderConfig, error)
 	ProviderUpdated(ctx context.Context) (<-chan *model.ProviderConfig, error)
 	ProviderDeleted(ctx context.Context) (<-chan *model.ProviderConfig, error)
@@ -1540,6 +1558,73 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.DailyUsageStats.Stats(childComplexity), true
+
+	case "DeafGuardEvent.action":
+		if e.ComplexityRoot.DeafGuardEvent.Action == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DeafGuardEvent.Action(childComplexity), true
+	case "DeafGuardEvent.allowed":
+		if e.ComplexityRoot.DeafGuardEvent.Allowed == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DeafGuardEvent.Allowed(childComplexity), true
+	case "DeafGuardEvent.category":
+		if e.ComplexityRoot.DeafGuardEvent.Category == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DeafGuardEvent.Category(childComplexity), true
+	case "DeafGuardEvent.command":
+		if e.ComplexityRoot.DeafGuardEvent.Command == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DeafGuardEvent.Command(childComplexity), true
+	case "DeafGuardEvent.flowId":
+		if e.ComplexityRoot.DeafGuardEvent.FlowID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DeafGuardEvent.FlowID(childComplexity), true
+	case "DeafGuardEvent.id":
+		if e.ComplexityRoot.DeafGuardEvent.ID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DeafGuardEvent.ID(childComplexity), true
+	case "DeafGuardEvent.mode":
+		if e.ComplexityRoot.DeafGuardEvent.Mode == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DeafGuardEvent.Mode(childComplexity), true
+	case "DeafGuardEvent.reason":
+		if e.ComplexityRoot.DeafGuardEvent.Reason == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DeafGuardEvent.Reason(childComplexity), true
+	case "DeafGuardEvent.risk":
+		if e.ComplexityRoot.DeafGuardEvent.Risk == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DeafGuardEvent.Risk(childComplexity), true
+	case "DeafGuardEvent.tier":
+		if e.ComplexityRoot.DeafGuardEvent.Tier == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DeafGuardEvent.Tier(childComplexity), true
+	case "DeafGuardEvent.timestamp":
+		if e.ComplexityRoot.DeafGuardEvent.Timestamp == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DeafGuardEvent.Timestamp(childComplexity), true
 
 	case "DefaultPrompt.template":
 		if e.ComplexityRoot.DefaultPrompt.Template == nil {
@@ -3004,6 +3089,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Assistants(childComplexity, args["flowId"].(int64)), true
+	case "Query.deafGuardEvents":
+		if e.ComplexityRoot.Query.DeafGuardEvents == nil {
+			break
+		}
+
+		args, err := ec.field_Query_deafGuardEvents_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.DeafGuardEvents(childComplexity, args["flowId"].(int64)), true
 	case "Query.flow":
 		if e.ComplexityRoot.Query.Flow == nil {
 			break
@@ -3604,6 +3700,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Subscription.AssistantUpdated(childComplexity, args["flowId"].(int64)), true
+	case "Subscription.deafGuardEventAdded":
+		if e.ComplexityRoot.Subscription.DeafGuardEventAdded == nil {
+			break
+		}
+
+		args, err := ec.field_Subscription_deafGuardEventAdded_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Subscription.DeafGuardEventAdded(childComplexity, args["flowId"].(int64)), true
 	case "Subscription.flowCreated":
 		if e.ComplexityRoot.Subscription.FlowCreated == nil {
 			break
@@ -4956,6 +5063,34 @@ func (ec *executionContext) childFields_DailyUsageStats(ctx context.Context, fie
 		return ec.fieldContext_DailyUsageStats_stats(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type DailyUsageStats", field.Name)
+}
+
+func (ec *executionContext) childFields_DeafGuardEvent(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_DeafGuardEvent_id(ctx, field)
+	case "flowId":
+		return ec.fieldContext_DeafGuardEvent_flowId(ctx, field)
+	case "timestamp":
+		return ec.fieldContext_DeafGuardEvent_timestamp(ctx, field)
+	case "command":
+		return ec.fieldContext_DeafGuardEvent_command(ctx, field)
+	case "category":
+		return ec.fieldContext_DeafGuardEvent_category(ctx, field)
+	case "tier":
+		return ec.fieldContext_DeafGuardEvent_tier(ctx, field)
+	case "risk":
+		return ec.fieldContext_DeafGuardEvent_risk(ctx, field)
+	case "action":
+		return ec.fieldContext_DeafGuardEvent_action(ctx, field)
+	case "allowed":
+		return ec.fieldContext_DeafGuardEvent_allowed(ctx, field)
+	case "mode":
+		return ec.fieldContext_DeafGuardEvent_mode(ctx, field)
+	case "reason":
+		return ec.fieldContext_DeafGuardEvent_reason(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type DeafGuardEvent", field.Name)
 }
 
 func (ec *executionContext) childFields_DefaultPrompt(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -6756,6 +6891,20 @@ func (ec *executionContext) field_Query_assistants_args(ctx context.Context, raw
 	return args, nil
 }
 
+func (ec *executionContext) field_Query_deafGuardEvents_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "flowId",
+		func(ctx context.Context, v any) (int64, error) {
+			return ec.unmarshalNID2int64(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["flowId"] = arg0
+	return args, nil
+}
+
 func (ec *executionContext) field_Query_flowFiles_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -7227,6 +7376,20 @@ func (ec *executionContext) field_Subscription_assistantLogUpdated_args(ctx cont
 }
 
 func (ec *executionContext) field_Subscription_assistantUpdated_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "flowId",
+		func(ctx context.Context, v any) (int64, error) {
+			return ec.unmarshalNID2int64(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["flowId"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Subscription_deafGuardEventAdded_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "flowId",
@@ -10200,6 +10363,259 @@ func (ec *executionContext) fieldContext_DailyUsageStats_stats(_ context.Context
 		},
 	}
 	return fc, nil
+}
+
+func (ec *executionContext) _DeafGuardEvent_id(ctx context.Context, field graphql.CollectedField, obj *model.DeafGuardEvent) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_DeafGuardEvent_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int64) graphql.Marshaler {
+			return ec.marshalNID2int64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_DeafGuardEvent_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("DeafGuardEvent", field, false, false, errors.New("field of type ID does not have child fields"))
+}
+
+func (ec *executionContext) _DeafGuardEvent_flowId(ctx context.Context, field graphql.CollectedField, obj *model.DeafGuardEvent) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_DeafGuardEvent_flowId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.FlowID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int64) graphql.Marshaler {
+			return ec.marshalNID2int64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_DeafGuardEvent_flowId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("DeafGuardEvent", field, false, false, errors.New("field of type ID does not have child fields"))
+}
+
+func (ec *executionContext) _DeafGuardEvent_timestamp(ctx context.Context, field graphql.CollectedField, obj *model.DeafGuardEvent) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_DeafGuardEvent_timestamp(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Timestamp, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_DeafGuardEvent_timestamp(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("DeafGuardEvent", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _DeafGuardEvent_command(ctx context.Context, field graphql.CollectedField, obj *model.DeafGuardEvent) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_DeafGuardEvent_command(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Command, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_DeafGuardEvent_command(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("DeafGuardEvent", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _DeafGuardEvent_category(ctx context.Context, field graphql.CollectedField, obj *model.DeafGuardEvent) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_DeafGuardEvent_category(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Category, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_DeafGuardEvent_category(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("DeafGuardEvent", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _DeafGuardEvent_tier(ctx context.Context, field graphql.CollectedField, obj *model.DeafGuardEvent) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_DeafGuardEvent_tier(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Tier, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_DeafGuardEvent_tier(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("DeafGuardEvent", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _DeafGuardEvent_risk(ctx context.Context, field graphql.CollectedField, obj *model.DeafGuardEvent) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_DeafGuardEvent_risk(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Risk, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_DeafGuardEvent_risk(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("DeafGuardEvent", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _DeafGuardEvent_action(ctx context.Context, field graphql.CollectedField, obj *model.DeafGuardEvent) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_DeafGuardEvent_action(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Action, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_DeafGuardEvent_action(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("DeafGuardEvent", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _DeafGuardEvent_allowed(ctx context.Context, field graphql.CollectedField, obj *model.DeafGuardEvent) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_DeafGuardEvent_allowed(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Allowed, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_DeafGuardEvent_allowed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("DeafGuardEvent", field, false, false, errors.New("field of type Boolean does not have child fields"))
+}
+
+func (ec *executionContext) _DeafGuardEvent_mode(ctx context.Context, field graphql.CollectedField, obj *model.DeafGuardEvent) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_DeafGuardEvent_mode(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Mode, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_DeafGuardEvent_mode(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("DeafGuardEvent", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _DeafGuardEvent_reason(ctx context.Context, field graphql.CollectedField, obj *model.DeafGuardEvent) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_DeafGuardEvent_reason(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Reason, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_DeafGuardEvent_reason(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("DeafGuardEvent", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
 func (ec *executionContext) _DefaultPrompt_type(ctx context.Context, field graphql.CollectedField, obj *model.DefaultPrompt) (ret graphql.Marshaler) {
@@ -16689,6 +17105,50 @@ func (ec *executionContext) fieldContext_Query_assistantLogs(ctx context.Context
 	return fc, nil
 }
 
+func (ec *executionContext) _Query_deafGuardEvents(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_deafGuardEvents(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().DeafGuardEvents(ctx, fc.Args["flowId"].(int64))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.DeafGuardEvent) graphql.Marshaler {
+			return ec.marshalODeafGuardEvent2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐDeafGuardEventᚄ(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Query_deafGuardEvents(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_DeafGuardEvent(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_deafGuardEvents_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query_usageStatsTotal(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -19441,6 +19901,50 @@ func (ec *executionContext) fieldContext_Subscription_assistantLogUpdated(ctx co
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Subscription_assistantLogUpdated_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Subscription_deafGuardEventAdded(ctx context.Context, field graphql.CollectedField) (ret func(ctx context.Context) graphql.Marshaler) {
+	return graphql.ResolveFieldStream(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Subscription_deafGuardEventAdded(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Subscription().DeafGuardEventAdded(ctx, fc.Args["flowId"].(int64))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.DeafGuardEvent) graphql.Marshaler {
+			return ec.marshalNDeafGuardEvent2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDeafGuardEvent(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Subscription_deafGuardEventAdded(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Subscription",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_DeafGuardEvent(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Subscription_deafGuardEventAdded_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -25461,6 +25965,95 @@ func (ec *executionContext) _DailyUsageStats(ctx context.Context, sel ast.Select
 	return out
 }
 
+var deafGuardEventImplementors = []string{"DeafGuardEvent"}
+
+func (ec *executionContext) _DeafGuardEvent(ctx context.Context, sel ast.SelectionSet, obj *model.DeafGuardEvent) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, deafGuardEventImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("DeafGuardEvent")
+		case "id":
+			out.Values[i] = ec._DeafGuardEvent_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "flowId":
+			out.Values[i] = ec._DeafGuardEvent_flowId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "timestamp":
+			out.Values[i] = ec._DeafGuardEvent_timestamp(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "command":
+			out.Values[i] = ec._DeafGuardEvent_command(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "category":
+			out.Values[i] = ec._DeafGuardEvent_category(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "tier":
+			out.Values[i] = ec._DeafGuardEvent_tier(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "risk":
+			out.Values[i] = ec._DeafGuardEvent_risk(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "action":
+			out.Values[i] = ec._DeafGuardEvent_action(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "allowed":
+			out.Values[i] = ec._DeafGuardEvent_allowed(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "mode":
+			out.Values[i] = ec._DeafGuardEvent_mode(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "reason":
+			out.Values[i] = ec._DeafGuardEvent_reason(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
+
+	for label, dfs := range deferred {
+		ec.ProcessDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
 var defaultPromptImplementors = []string{"DefaultPrompt"}
 
 func (ec *executionContext) _DefaultPrompt(ctx context.Context, sel ast.SelectionSet, obj *model.DefaultPrompt) graphql.Marshaler {
@@ -27866,6 +28459,28 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "deafGuardEvents":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_deafGuardEvents(ctx, field)
+				if res == graphql.RequiredNull {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
 		case "usageStatsTotal":
 			field := field
 
@@ -28886,6 +29501,8 @@ func (ec *executionContext) _Subscription(ctx context.Context, sel ast.Selection
 		return ec._Subscription_assistantLogAdded(ctx, fields[0])
 	case "assistantLogUpdated":
 		return ec._Subscription_assistantLogUpdated(ctx, fields[0])
+	case "deafGuardEventAdded":
+		return ec._Subscription_deafGuardEventAdded(ctx, fields[0])
 	case "providerCreated":
 		return ec._Subscription_providerCreated(ctx, fields[0])
 	case "providerUpdated":
@@ -30776,6 +31393,20 @@ func (ec *executionContext) marshalNDailyUsageStats2ᚖpentagiᚋpkgᚋgraphᚋm
 	return ec._DailyUsageStats(ctx, sel, v)
 }
 
+func (ec *executionContext) marshalNDeafGuardEvent2pentagiᚋpkgᚋgraphᚋmodelᚐDeafGuardEvent(ctx context.Context, sel ast.SelectionSet, v model.DeafGuardEvent) graphql.Marshaler {
+	return ec._DeafGuardEvent(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNDeafGuardEvent2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDeafGuardEvent(ctx context.Context, sel ast.SelectionSet, v *model.DeafGuardEvent) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._DeafGuardEvent(ctx, sel, v)
+}
+
 func (ec *executionContext) marshalNDefaultPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx context.Context, sel ast.SelectionSet, v *model.DefaultPrompt) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
@@ -32136,6 +32767,25 @@ func (ec *executionContext) marshalOBoolean2ᚖbool(ctx context.Context, sel ast
 	_ = ctx
 	res := graphql.MarshalBoolean(*v)
 	return res
+}
+
+func (ec *executionContext) marshalODeafGuardEvent2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐDeafGuardEventᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.DeafGuardEvent) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNDeafGuardEvent2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDeafGuardEvent(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
 }
 
 func (ec *executionContext) unmarshalOFloat2ᚖfloat64(ctx context.Context, v any) (*float64, error) {

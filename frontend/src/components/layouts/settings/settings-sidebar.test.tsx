@@ -56,6 +56,12 @@ describe('SettingsSidebar version', () => {
 });
 
 describe('SettingsSidebar "Back to App"', () => {
+    it('lists the Security tab', () => {
+        renderSidebar({ pathname: '/settings/account' });
+
+        expect(screen.getByRole('link', { name: 'Security' })).toHaveAttribute('href', '/settings/security');
+    });
+
     it('returns to the page the user came from', () => {
         renderSidebar({ pathname: '/settings/account', state: { from: '/dashboard' } });
 

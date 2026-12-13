@@ -14,6 +14,7 @@ import (
 
 	"pentagi/pkg/cast"
 	"pentagi/pkg/database"
+	"pentagi/pkg/deafguard"
 	obs "pentagi/pkg/observability"
 	"pentagi/pkg/observability/langfuse"
 	"pentagi/pkg/schema"
@@ -144,12 +145,14 @@ type customExecutor struct {
 	taskID    *int64
 	subtaskID *int64
 
-	db       database.Querier
-	mlp      MsgLogProvider
-	replacer anonymizer.Replacer
-	tclp     ToolCallLogProvider
-	store    *pgvector.Store
-	vslp     VectorStoreLogProvider
+	db        database.Querier
+	mlp       MsgLogProvider
+	replacer  anonymizer.Replacer
+	tclp      ToolCallLogProvider
+	dgep      DeafGuardEventProvider
+	deafGuard *deafguard.Guard
+	store     *pgvector.Store
+	vslp      VectorStoreLogProvider
 
 	definitions []llms.FunctionDefinition
 	handlers    map[string]ExecutorHandler
@@ -338,8 +341,17 @@ func (ce *customExecutor) Execute(
 		"tool_call_id": id,
 	}))
 
+	blocked := false
 	wrapHandler := func(ctx context.Context, name string, args json.RawMessage) (string, database.MsglogResultFormat, error) {
 		resultFormat := getMessageResultFormat(name)
+
+		if verdict := ce.screen(ctx, name, args, logger); verdict != nil && !verdict.Allowed {
+			blocked = true
+			message := verdict.BlockMessage()
+			_ = ce.tclp.UpdateLogFailed(context.WithoutCancel(ctx), tcID, message, time.Since(startTime).Seconds())
+			return message, resultFormat, nil
+		}
+
 		result, err := handler(ctx, name, args)
 		persistCtx := context.WithoutCancel(ctx)
 
@@ -391,8 +403,11 @@ func (ce *customExecutor) Execute(
 		return "", err
 	}
 
-	if err := ce.storeToolResult(ctx, name, result, args); err != nil {
-		obs.LogErrorOrCancel(logger, err, "failed to store tool result in long-term memory")
+	// A refusal is not a finding about the target, so it stays out of memory.
+	if !blocked {
+		if err := ce.storeToolResult(ctx, name, result, args); err != nil {
+			obs.LogErrorOrCancel(logger, err, "failed to store tool result in long-term memory")
+		}
 	}
 
 	if msgID != 0 {
@@ -697,4 +712,71 @@ func (ce *customExecutor) argsToMarkdown(args json.RawMessage) (string, error) {
 	}
 
 	return buffer.String(), nil
+}
+
+// screen runs the Deaf Guard over a terminal or file call, records and
+// publishes the verdict, and returns it; nil when the guard does not apply.
+func (ce *customExecutor) screen(ctx context.Context, name string, args json.RawMessage, logger *logrus.Entry) *deafguard.Result {
+	if ce.deafGuard == nil {
+		return nil
+	}
+	var verdict *deafguard.Result
+	switch name {
+	case TerminalToolName:
+		var action TerminalAction
+		if json.Unmarshal(args, &action) != nil {
+			return nil
+		}
+		verdict = ce.deafGuard.CheckCommand(action.Input, action.Cwd)
+	case FileToolName:
+		var action FileAction
+		if json.Unmarshal(args, &action) != nil {
+			return nil
+		}
+		op := inferFileOp(action)
+		content := action.Content
+		if op == EditFile {
+			content = addedLines(action.Diff.String())
+		}
+		verdict = ce.deafGuard.CheckFile(op.String(), action.Path.String(), content)
+	}
+	if verdict == nil {
+		return nil
+	}
+
+	event := ce.deafGuard.Record(ce.flowID, verdict)
+	if ce.replacer != nil {
+		event.Command = ce.replacer.ReplaceString(event.Command)
+	}
+	if ce.dgep != nil {
+		ce.dgep.DeafGuardEventAdded(ctx, event)
+	}
+
+	entry := logger.WithFields(logrus.Fields{
+		"component":           "deaf_guard",
+		"deaf_guard_category": verdict.Category,
+		"deaf_guard_action":   verdict.Action,
+		"deaf_guard_allowed":  verdict.Allowed,
+		"deaf_guard_mode":     verdict.Mode,
+		"deaf_guard_reason":   verdict.Reason,
+	})
+	switch {
+	case !verdict.Allowed:
+		entry.WithField("command", event.Command).Warn("deaf guard blocked a tool call")
+	case verdict.Action != deafguard.ActionLog:
+		entry.WithField("command", event.Command).Info("deaf guard flagged a tool call")
+	}
+	return verdict
+}
+
+// addedLines returns the lines a unified diff adds, without their markers.
+func addedLines(diff string) string {
+	var b strings.Builder
+	for _, line := range strings.Split(diff, "\n") {
+		if strings.HasPrefix(line, "+") && !strings.HasPrefix(line, "+++") {
+			b.WriteString(line[1:])
+			b.WriteByte('\n')
+		}
+	}
+	return b.String()
 }

@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"pentagi/pkg/deafguard"
+
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -168,6 +170,7 @@ func clearConfigEnv(t *testing.T) {
 		"EXECUTION_MONITOR_ENABLED", "EXECUTION_MONITOR_SAME_TOOL_LIMIT", "EXECUTION_MONITOR_TOTAL_TOOL_LIMIT",
 		"MAX_GENERAL_AGENT_TOOL_CALLS", "MAX_LIMITED_AGENT_TOOL_CALLS",
 		"AGENT_PLANNING_STEP_ENABLED",
+		"DEAF_GUARD_ENABLED", "DEAF_GUARD_MODE", "DEAF_GUARD_LOCKED",
 	}
 	for _, v := range envVars {
 		t.Setenv(v, "")
@@ -237,6 +240,11 @@ func TestConfig_NewConfig_FillsDefaultsForAnEmptyEnvironment(t *testing.T) {
 	assert.Equal(t, 100, config.MaxGeneralAgentToolCalls)
 	assert.Equal(t, 20, config.MaxLimitedAgentToolCalls)
 	assert.Equal(t, false, config.AgentPlanningStepEnabled)
+	assert.Equal(t, true, config.DeafGuardEnabled)
+	assert.Equal(t, "log", config.DeafGuardMode)
+	assert.Equal(t, false, config.DeafGuardLocked)
+	require.NotNil(t, config.DeafGuard)
+	assert.Equal(t, deafguard.Settings{Enabled: true, Mode: "log", Locked: false}, config.DeafGuard.Settings())
 }
 
 func TestConfig_NewConfig_ReadsTheEnvironment(t *testing.T) {
@@ -257,6 +265,9 @@ func TestConfig_NewConfig_ReadsTheEnvironment(t *testing.T) {
 			"MAX_GENERAL_AGENT_TOOL_CALLS":       "150",
 			"MAX_LIMITED_AGENT_TOOL_CALLS":       "30",
 			"AGENT_PLANNING_STEP_ENABLED":        "true",
+			"DEAF_GUARD_ENABLED":                 "false",
+			"DEAF_GUARD_MODE":                    "enforce",
+			"DEAF_GUARD_LOCKED":                  "true",
 		} {
 			t.Setenv(name, value)
 		}
@@ -279,6 +290,17 @@ func TestConfig_NewConfig_ReadsTheEnvironment(t *testing.T) {
 		assert.Equal(t, 150, config.MaxGeneralAgentToolCalls)
 		assert.Equal(t, 30, config.MaxLimitedAgentToolCalls)
 		assert.Equal(t, true, config.AgentPlanningStepEnabled)
+		assert.Equal(t, false, config.DeafGuardEnabled)
+		assert.Equal(t, "enforce", config.DeafGuardMode)
+		assert.Equal(t, true, config.DeafGuardLocked)
+		assert.Equal(t, deafguard.Settings{Enabled: false, Mode: "enforce", Locked: true}, config.DeafGuard.Settings())
+	})
+
+	t.Run("an unknown deaf guard mode stops the boot", func(t *testing.T) {
+		t.Setenv("DEAF_GUARD_MODE", "enfroce")
+
+		_, err := NewConfig()
+		require.ErrorIs(t, err, deafguard.ErrInvalidMode)
 	})
 
 	t.Run("zero timeouts are kept rather than defaulted", func(t *testing.T) {

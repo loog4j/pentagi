@@ -443,6 +443,12 @@ func setSettingsGroup(parent *gin.RouterGroup, svc *services.SettingsService) {
 	{
 		settingsGroup.GET("/", svc.GetSettings)
 	}
+
+	deafGuardGroup := parent.Group("/deafguard")
+	{
+		deafGuardGroup.GET("/config", auth.PrivilegesRequired("deafguard.view"), svc.GetDeafGuardConfig)
+		deafGuardGroup.PUT("/config", auth.PrivilegesRequired("deafguard.edit"), svc.PutDeafGuardConfig)
+	}
 }
 
 type privateServices struct {

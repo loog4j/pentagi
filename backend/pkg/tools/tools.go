@@ -19,6 +19,7 @@ import (
 	"pentagi/pkg/database"
 	"pentagi/pkg/database/knowledge/limits"
 	"pentagi/pkg/database/knowledge/vectorstore"
+	"pentagi/pkg/deafguard"
 	"pentagi/pkg/docker"
 	"pentagi/pkg/flowfiles"
 	"pentagi/pkg/graph/model"
@@ -165,17 +166,25 @@ type KnowledgeProvider interface {
 	KnowledgeDocumentCreated(ctx context.Context, doc *model.KnowledgeDocument)
 }
 
+// DeafGuardEventProvider receives every Deaf Guard verdict of the flow. It is
+// called on the tool-call path and must not block.
+type DeafGuardEventProvider interface {
+	DeafGuardEventAdded(ctx context.Context, event deafguard.Event)
+}
+
 type flowToolsExecutor struct {
-	userID int64
-	flowID int64
-	scp    ScreenshotProvider
-	alp    AgentLogProvider
-	mlp    MsgLogProvider
-	slp    SearchLogProvider
-	tlp    TermLogProvider
-	vslp   VectorStoreLogProvider
-	tclp   ToolCallLogProvider
-	knp    KnowledgeProvider
+	userID    int64
+	flowID    int64
+	scp       ScreenshotProvider
+	alp       AgentLogProvider
+	mlp       MsgLogProvider
+	slp       SearchLogProvider
+	tlp       TermLogProvider
+	vslp      VectorStoreLogProvider
+	tclp      ToolCallLogProvider
+	knp       KnowledgeProvider
+	dgep      DeafGuardEventProvider
+	deafGuard *deafguard.Guard
 
 	db             database.Querier
 	cfg            *config.Config
@@ -337,6 +346,7 @@ type FlowToolsExecutor interface {
 	SetVectorStoreLogProvider(vslp VectorStoreLogProvider)
 	SetToolCallLogProvider(tclp ToolCallLogProvider)
 	SetKnowledgeProvider(knp KnowledgeProvider)
+	SetDeafGuardEventProvider(dgep DeafGuardEventProvider)
 	SetGraphitiClient(client *graphiti.Client)
 
 	Prepare(ctx context.Context) error
@@ -397,6 +407,7 @@ func NewFlowToolsExecutor(
 		cfg:         cfg,
 		flowID:      flowID,
 		userID:      userID,
+		deafGuard:   cfg.DeafGuard,
 		definitions: make(map[string]llms.FunctionDefinition),
 		handlers:    make(map[string]ExecutorHandler),
 	}, nil
@@ -474,6 +485,10 @@ func (fte *flowToolsExecutor) SetToolCallLogProvider(tclp ToolCallLogProvider) {
 
 func (fte *flowToolsExecutor) SetKnowledgeProvider(knp KnowledgeProvider) {
 	fte.knp = knp
+}
+
+func (fte *flowToolsExecutor) SetDeafGuardEventProvider(dgep DeafGuardEventProvider) {
+	fte.dgep = dgep
 }
 
 func (fte *flowToolsExecutor) SetGraphitiClient(client *graphiti.Client) {
@@ -805,6 +820,8 @@ func (fte *flowToolsExecutor) GetCustomExecutor(cfg CustomExecutorConfig) (Conte
 		mlp:         fte.mlp,
 		tclp:        fte.tclp,
 		replacer:    fte.replacer,
+		dgep:        fte.dgep,
+		deafGuard:   fte.deafGuard,
 		vslp:        fte.vslp,
 		db:          fte.db,
 		store:       fte.store,
@@ -989,6 +1006,8 @@ func (fte *flowToolsExecutor) GetAssistantExecutor(cfg AssistantExecutorConfig) 
 		mlp:         fte.mlp,
 		tclp:        fte.tclp,
 		replacer:    fte.replacer,
+		dgep:        fte.dgep,
+		deafGuard:   fte.deafGuard,
 		vslp:        fte.vslp,
 		db:          fte.db,
 		store:       fte.store,
@@ -1038,6 +1057,8 @@ func (fte *flowToolsExecutor) GetPrimaryExecutor(cfg PrimaryExecutorConfig) (Con
 		mlp:       fte.mlp,
 		tclp:      fte.tclp,
 		replacer:  fte.replacer,
+		dgep:      fte.dgep,
+		deafGuard: fte.deafGuard,
 		vslp:      fte.vslp,
 		db:        fte.db,
 		store:     fte.store,
@@ -1116,6 +1137,8 @@ func (fte *flowToolsExecutor) GetInstallerExecutor(cfg InstallerExecutorConfig) 
 		mlp:       fte.mlp,
 		tclp:      fte.tclp,
 		replacer:  fte.replacer,
+		dgep:      fte.dgep,
+		deafGuard: fte.deafGuard,
 		vslp:      fte.vslp,
 		db:        fte.db,
 		store:     fte.store,
@@ -1224,6 +1247,8 @@ func (fte *flowToolsExecutor) GetCoderExecutor(cfg CoderExecutorConfig) (Context
 		mlp:       fte.mlp,
 		tclp:      fte.tclp,
 		replacer:  fte.replacer,
+		dgep:      fte.dgep,
+		deafGuard: fte.deafGuard,
 		vslp:      fte.vslp,
 		db:        fte.db,
 		store:     fte.store,
@@ -1350,6 +1375,8 @@ func (fte *flowToolsExecutor) GetPentesterExecutor(cfg PentesterExecutorConfig) 
 		mlp:       fte.mlp,
 		tclp:      fte.tclp,
 		replacer:  fte.replacer,
+		dgep:      fte.dgep,
+		deafGuard: fte.deafGuard,
 		vslp:      fte.vslp,
 		db:        fte.db,
 		store:     fte.store,
@@ -1451,6 +1478,8 @@ func (fte *flowToolsExecutor) GetSearcherExecutor(cfg SearcherExecutorConfig) (C
 		mlp:       fte.mlp,
 		tclp:      fte.tclp,
 		replacer:  fte.replacer,
+		dgep:      fte.dgep,
+		deafGuard: fte.deafGuard,
 		vslp:      fte.vslp,
 		db:        fte.db,
 		store:     fte.store,
@@ -1538,15 +1567,17 @@ func (fte *flowToolsExecutor) GetGeneratorExecutor(cfg GeneratorExecutorConfig) 
 	)
 
 	ce := &customExecutor{
-		userID:   fte.userID,
-		flowID:   fte.flowID,
-		taskID:   &cfg.TaskID,
-		mlp:      fte.mlp,
-		tclp:     fte.tclp,
-		replacer: fte.replacer,
-		vslp:     fte.vslp,
-		db:       fte.db,
-		store:    fte.store,
+		userID:    fte.userID,
+		flowID:    fte.flowID,
+		taskID:    &cfg.TaskID,
+		mlp:       fte.mlp,
+		tclp:      fte.tclp,
+		replacer:  fte.replacer,
+		dgep:      fte.dgep,
+		deafGuard: fte.deafGuard,
+		vslp:      fte.vslp,
+		db:        fte.db,
+		store:     fte.store,
 		definitions: []llms.FunctionDefinition{
 			registryDefinitions[MemoristToolName],
 			registryDefinitions[SearchToolName],
@@ -1608,15 +1639,17 @@ func (fte *flowToolsExecutor) GetRefinerExecutor(cfg RefinerExecutorConfig) (Con
 	)
 
 	ce := &customExecutor{
-		userID:   fte.userID,
-		flowID:   fte.flowID,
-		taskID:   &cfg.TaskID,
-		mlp:      fte.mlp,
-		tclp:     fte.tclp,
-		replacer: fte.replacer,
-		vslp:     fte.vslp,
-		db:       fte.db,
-		store:    fte.store,
+		userID:    fte.userID,
+		flowID:    fte.flowID,
+		taskID:    &cfg.TaskID,
+		mlp:       fte.mlp,
+		tclp:      fte.tclp,
+		replacer:  fte.replacer,
+		dgep:      fte.dgep,
+		deafGuard: fte.deafGuard,
+		vslp:      fte.vslp,
+		db:        fte.db,
+		store:     fte.store,
 		definitions: []llms.FunctionDefinition{
 			registryDefinitions[MemoristToolName],
 			registryDefinitions[SearchToolName],
@@ -1681,6 +1714,8 @@ func (fte *flowToolsExecutor) GetMemoristExecutor(cfg MemoristExecutorConfig) (C
 		mlp:       fte.mlp,
 		tclp:      fte.tclp,
 		replacer:  fte.replacer,
+		dgep:      fte.dgep,
+		deafGuard: fte.deafGuard,
 		vslp:      fte.vslp,
 		db:        fte.db,
 		store:     fte.store,
@@ -1756,6 +1791,8 @@ func (fte *flowToolsExecutor) GetEnricherExecutor(cfg EnricherExecutorConfig) (C
 		mlp:       fte.mlp,
 		tclp:      fte.tclp,
 		replacer:  fte.replacer,
+		dgep:      fte.dgep,
+		deafGuard: fte.deafGuard,
 		vslp:      fte.vslp,
 		db:        fte.db,
 		store:     fte.store,
@@ -1828,6 +1865,8 @@ func (fte *flowToolsExecutor) GetReporterExecutor(cfg ReporterExecutorConfig) (C
 		mlp:         fte.mlp,
 		tclp:        fte.tclp,
 		replacer:    fte.replacer,
+		dgep:        fte.dgep,
+		deafGuard:   fte.deafGuard,
 		vslp:        fte.vslp,
 		db:          fte.db,
 		store:       fte.store,

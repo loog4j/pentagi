@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -8,6 +9,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"pentagi/pkg/deafguard"
 
 	"github.com/caarlos0/env/v10"
 	"github.com/google/uuid"
@@ -320,6 +323,11 @@ type Config struct {
 	// === Agent Planning Phase Configuration ===
 	AgentPlanningStepEnabled bool `env:"AGENT_PLANNING_STEP_ENABLED" envDefault:"false"`
 
+	// === Deaf Guard: Command Interception ===
+	DeafGuardEnabled bool   `env:"DEAF_GUARD_ENABLED" envDefault:"true"`
+	DeafGuardMode    string `env:"DEAF_GUARD_MODE" envDefault:"log"`
+	DeafGuardLocked  bool   `env:"DEAF_GUARD_LOCKED" envDefault:"false"`
+
 	// === Database Configuration ===
 	DatabaseURL string `env:"DATABASE_URL" envDefault:"postgres://pentagiuser:pentagipass@pgvector:5432/pentagidb?sslmode=disable"`
 
@@ -337,6 +345,10 @@ type Config struct {
 	// PgxPool is the shared pgxpool.Pool for all pgvector stores. Populated by
 	// main after pool creation; NOT sourced from environment variables.
 	PgxPool *pgxpool.Pool `env:"-"`
+
+	// DeafGuard is the live command policy built from the DEAF_GUARD_* fields
+	// by NewConfig. Runtime changes go through it, not through those fields.
+	DeafGuard *deafguard.Guard `env:"-"`
 }
 
 func NewConfig() (*Config, error) {
@@ -363,6 +375,12 @@ func NewConfig() (*Config, error) {
 
 	ensureInstallationID(&config)
 	ensureLicenseKey(&config)
+
+	guard, err := deafguard.New(config.DeafGuardEnabled, config.DeafGuardMode, config.DeafGuardLocked)
+	if err != nil {
+		return nil, fmt.Errorf("DEAF_GUARD_MODE: %w", err)
+	}
+	config.DeafGuard = guard
 
 	return &config, nil
 }

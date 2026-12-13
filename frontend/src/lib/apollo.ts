@@ -121,6 +121,7 @@ export const subscriptionToCacheFieldMap: Record<string, string> = {
     assistantLogAdded: 'assistantLogs',
     assistantLogUpdated: 'assistantLogs',
     assistantUpdated: 'assistants',
+    deafGuardEventAdded: 'deafGuardEvents',
     flowCreated: 'flows',
     flowDeleted: 'flows',
     flowFileAdded: 'flowFiles',

@@ -5,6 +5,7 @@ import (
 
 	"pentagi/pkg/database"
 	"pentagi/pkg/database/converter"
+	"pentagi/pkg/deafguard"
 	"pentagi/pkg/graph/model"
 	"pentagi/pkg/providers/pconfig"
 )
@@ -126,6 +127,10 @@ func (p *flowPublisher) AssistantLogAdded(ctx context.Context, assistantLog data
 
 func (p *flowPublisher) AssistantLogUpdated(ctx context.Context, assistantLog database.Assistantlog, appendPart bool) {
 	p.ctrl.assistantLogUpdated.Publish(ctx, p.flowID, converter.ConvertAssistantLog(assistantLog, appendPart))
+}
+
+func (p *flowPublisher) DeafGuardEventAdded(ctx context.Context, event deafguard.Event) {
+	p.ctrl.deafGuardEventAdded.Publish(ctx, p.flowID, converter.ConvertDeafGuardEvent(event))
 }
 
 func (p *flowPublisher) KnowledgeDocumentCreated(ctx context.Context, doc *model.KnowledgeDocument) {

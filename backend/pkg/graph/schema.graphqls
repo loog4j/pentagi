@@ -405,6 +405,21 @@ type ToolCallLog {
   updatedAt: Time!
 }
 
+# Held in server memory only: a restart clears the history
+type DeafGuardEvent {
+  id: ID!
+  flowId: ID!
+  timestamp: Int!
+  command: String!
+  category: String!
+  tier: Int!
+  risk: String!
+  action: String!
+  allowed: Boolean!
+  mode: String!
+  reason: String!
+}
+
 type Screenshot {
   id: ID!
   flowId: ID!
@@ -1024,6 +1039,7 @@ type Query {
   vectorStoreLogs(flowId: ID!): [VectorStoreLog!]
   toolCallLogs(flowId: ID!): [ToolCallLog!]
   assistantLogs(flowId: ID!, assistantId: ID!): [AssistantLog!]
+  deafGuardEvents(flowId: ID!): [DeafGuardEvent!]
 
   # Usage statistics and analytics
   usageStatsTotal: UsageStats!
@@ -1152,6 +1168,7 @@ type Subscription {
   toolCallLogUpdated(flowId: ID!): ToolCallLog!
   assistantLogAdded(flowId: ID!): AssistantLog!
   assistantLogUpdated(flowId: ID!): AssistantLog!
+  deafGuardEventAdded(flowId: ID!): DeafGuardEvent!
 
   # Provider events
   providerCreated: ProviderConfig!

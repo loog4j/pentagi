@@ -19,6 +19,7 @@ import (
 	"pentagi/pkg/cast"
 	"pentagi/pkg/config"
 	"pentagi/pkg/database"
+	"pentagi/pkg/deafguard"
 	obs "pentagi/pkg/observability"
 	"pentagi/pkg/observability/langfuse"
 
@@ -1291,5 +1292,119 @@ func TestExecutor_Execute_WritesTheMessageResultEvenAfterTheFlowStops(t *testing
 	}
 	if mlp.result != "uid=0(root)" {
 		t.Errorf("the message log holds %q, want the same result the tool call log has", mlp.result)
+	}
+}
+
+type recordingDeafGuardEvents struct {
+	events []deafguard.Event
+}
+
+func (r *recordingDeafGuardEvents) DeafGuardEventAdded(_ context.Context, ev deafguard.Event) {
+	r.events = append(r.events, ev)
+}
+
+func TestExecutor_Execute_DeafGuardBlocksBeforeTheToolRuns(t *testing.T) {
+	obs.InitObserver(context.Background(), nil, nil, []logrus.Level{})
+
+	guard, err := deafguard.New(true, "enforce", false)
+	if err != nil {
+		t.Fatalf("building the guard: %v", err)
+	}
+	handler := func(context.Context, string, json.RawMessage) (string, error) { return "done", nil }
+
+	cases := []struct {
+		name, tool string
+		args       map[string]any
+		blocked    bool
+		category   deafguard.Category
+	}{
+		{
+			name: "a forbidden command", tool: TerminalToolName, blocked: true, category: deafguard.CategoryContainerEscape,
+			args: map[string]any{"input": "ping -c1 " + secretHost + "; nsenter -t 1 -m sh", "cwd": "", "detach": false, "timeout": 0, "message": "m"},
+		},
+		{
+			name: "a forbidden file write without an action", tool: FileToolName, blocked: true, category: deafguard.CategoryPersistence,
+			args: map[string]any{"path": "/root/.ssh/authorized_keys", "content": "ssh-rsa AAAA", "message": "m"},
+		},
+		{
+			name: "a file read without an action", tool: FileToolName, blocked: false, category: deafguard.CategoryLocalUtility,
+			args: map[string]any{"path": "/root/.ssh/authorized_keys", "message": "m"},
+		},
+		{
+			name: "an ordinary command", tool: TerminalToolName, blocked: false, category: deafguard.CategoryLocalUtility,
+			args: map[string]any{"input": "ip addr | grep " + secretHost, "cwd": "", "detach": false, "timeout": 0, "message": "m"},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			conn := &fakeVectorConn{}
+			docker := &fakeDockerClient{
+				isRunning:       true,
+				execCreateResp:  client.ExecCreateResult{ID: "exec"},
+				attachOutput:    []byte("inet " + secretHost + "/24"),
+				readFileContent: "x",
+			}
+			calls := &executorToolCallLog{}
+			events := &recordingDeafGuardEvents{}
+			fte := &flowToolsExecutor{
+				flowID:    42,
+				cfg:       &config.Config{},
+				db:        &fakeContainerDB{row: &database.Container{ID: 1, LocalID: sql.NullString{String: "primary", Valid: true}}},
+				docker:    docker,
+				tlp:       &recordingTermLog{},
+				mlp:       &executorMsgLog{},
+				tclp:      calls,
+				vslp:      &recordingVectorStoreLog{},
+				store:     newFakeVectorStore(t, conn, &fakeEmbedder{}),
+				replacer:  hostReplacer{},
+				deafGuard: guard,
+				dgep:      events,
+			}
+			executor, err := fte.GetPentesterExecutor(PentesterExecutorConfig{
+				Adviser: handler, Coder: handler, Installer: handler, Memorist: handler, Searcher: handler, HackResult: handler,
+			})
+			if err != nil {
+				t.Fatalf("building the executor: %v", err)
+			}
+
+			ctx := PutAgentContext(t.Context(), database.MsgchainTypePentester)
+			result, err := executor.Execute(ctx, 1, "call-1", tc.tool, tc.tool, "", mustJSON(tc.args))
+			if err != nil {
+				t.Fatalf("the call failed: %v", err)
+			}
+
+			if len(events.events) != 1 {
+				t.Fatalf("published %d verdicts, want 1", len(events.events))
+			}
+			ev := events.events[0]
+			if ev.FlowID != 42 || ev.Category != tc.category || ev.Allowed == tc.blocked {
+				t.Errorf("published verdict %+v, want flow 42, category %s, allowed %v", ev, tc.category, !tc.blocked)
+			}
+			if strings.Contains(ev.Command, secretHost) {
+				t.Errorf("the published command carries %s verbatim: %q", secretHost, ev.Command)
+			}
+			if got := guard.Recent(42); len(got) == 0 || got[len(got)-1].ID != ev.ID {
+				t.Errorf("the guard history does not end with the published event: %+v", got)
+			}
+
+			if !tc.blocked {
+				if (docker.execContainer == "" && !docker.copyFromCalled) || strings.HasPrefix(result, "Deaf Guard blocked") {
+					t.Errorf("an allowed call did not run: exec in %q, copied %v, result %q", docker.execContainer, docker.copyFromCalled, result)
+				}
+				return
+			}
+			if !strings.HasPrefix(result, "Deaf Guard blocked this ") {
+				t.Errorf("result %q is not the block message", result)
+			}
+			if docker.execContainer != "" || docker.copies != 0 {
+				t.Errorf("the blocked call reached the container: exec in %q, %d copies", docker.execContainer, docker.copies)
+			}
+			if len(calls.failed) != 1 || calls.failed[0] != result || len(calls.success) != 0 {
+				t.Errorf("tool call log: failed %q, success %q; want only the block message as a failure", calls.failed, calls.success)
+			}
+			if len(conn.added) != 0 {
+				t.Errorf("the block message was stored in memory: %d documents", len(conn.added))
+			}
+		})
 	}
 }

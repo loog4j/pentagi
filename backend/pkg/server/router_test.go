@@ -5,7 +5,12 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"pentagi/pkg/config"
+	"pentagi/pkg/deafguard"
+	"pentagi/pkg/server/services"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -188,6 +193,38 @@ func TestRouter_SetKnowledgeGroup_RefusesAMissingPrivilege(t *testing.T) {
 
 			assert.Equal(t, http.StatusForbidden, rec.Code,
 				"a caller holding every knowledge privilege but %s reached %s %s", tc.priv, tc.method, tc.path)
+		})
+	}
+}
+
+func TestRouter_SetSettingsGroup_GuardsTheDeafGuardPolicy(t *testing.T) {
+	cases := []struct {
+		name    string
+		method  string
+		granted []string
+		want    int
+		mode    deafguard.Mode
+	}{
+		{"read without deafguard.view", http.MethodGet, []string{"settings.view", "deafguard.edit"}, http.StatusForbidden, deafguard.ModeEnforce},
+		{"read with deafguard.view", http.MethodGet, []string{"deafguard.view"}, http.StatusOK, deafguard.ModeEnforce},
+		{"change with only the view privileges", http.MethodPut, []string{"settings.view", "deafguard.view"}, http.StatusForbidden, deafguard.ModeEnforce},
+		{"change with deafguard.edit", http.MethodPut, []string{"deafguard.edit"}, http.StatusOK, deafguard.ModeLog},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			guard, err := deafguard.New(true, "enforce", false)
+			require.NoError(t, err)
+
+			gin.SetMode(gin.TestMode)
+			engine := gin.New()
+			engine.Use(gin.Recovery(), func(c *gin.Context) { c.Set("prm", tc.granted) })
+			setSettingsGroup(engine.Group(""), services.NewSettingsService(&config.Config{DeafGuard: guard}))
+
+			rec := httptest.NewRecorder()
+			engine.ServeHTTP(rec, httptest.NewRequest(tc.method, "/deafguard/config", strings.NewReader(`{"mode":"log"}`)))
+
+			assert.Equal(t, tc.want, rec.Code, rec.Body.String())
+			assert.Equal(t, tc.mode, guard.Settings().Mode)
 		})
 	}
 }

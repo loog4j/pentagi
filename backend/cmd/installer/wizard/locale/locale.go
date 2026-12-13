@@ -1650,7 +1650,11 @@ Tool Call Limits:
 • Max Tool Calls (Limited Agents): prevent runaway executions for Searcher, Enricher, Memorist, etc.
 
 Task Planning (CE only):
-• Enable Task Planning: generate structured execution plans for specialist agents`
+• Enable Task Planning: generate structured execution plans for specialist agents
+
+Deaf Guard:
+• Enable Deaf Guard: classify terminal and file tool calls before they run
+• Deaf Guard Mode: log (record only), warn (block BLOCK-tier), enforce (block BLOCK and WARN tiers)`
 
 	// field labels and descriptions
 	ToolsAIAgentsSettingHumanInTheLoop          = "Enable User Interaction"
@@ -1671,6 +1675,10 @@ Task Planning (CE only):
 	ToolsAIAgentsSettingTaskPlanningDesc        = "Community Edition only: structured plans for specialist agents; Enterprise plans every subtask itself"
 	ToolsAIAgentsSettingLLMFallbackProvider     = "LLM Fallback Provider"
 	ToolsAIAgentsSettingLLMFallbackProviderDesc = "Provider to retry an agent call on when the primary fails (empty: none)"
+	ToolsAIAgentsSettingDeafGuardEnabled        = "Enable Deaf Guard"
+	ToolsAIAgentsSettingDeafGuardEnabledDesc    = "Check terminal commands and file writes before they run"
+	ToolsAIAgentsSettingDeafGuardMode           = "Deaf Guard Mode"
+	ToolsAIAgentsSettingDeafGuardModeDesc       = "log (record only), warn (block BLOCK-tier), enforce (block BLOCK and WARN)"
 
 	// help content
 	ToolsAIAgentsSettingsHelp = `AI Agents Settings define how agents collaborate, interact with users, and handle execution control.
@@ -1687,6 +1695,9 @@ Generates 3-7 step execution plans before specialist agents begin work. Prevents
 
 Tool Call Limits (always active):
 Hard limits prevent infinite loops: General agents default 100, Limited agents default 20. Works independently from monitoring and planning.
+
+Deaf Guard:
+Checks terminal commands and file writes before they run. Modes: log (record only), warn (block the BLOCK tier), enforce (block the BLOCK and WARN tiers). Admins can change the mode in Settings → Security unless DEAF_GUARD_LOCKED is set.
 
 OPEN SOURCE MODELS < 32B (Qwen3.5-27B, DeepSeek-V3, Llama-3.1-70B):
 ✓ KEEP monitoring on and ENABLE task planning - ESSENTIAL for quality results
@@ -2661,6 +2672,8 @@ const (
 	EnvDesc_MAX_GENERAL_AGENT_TOOL_CALLS       = "Max Tool Calls for General Agents"
 	EnvDesc_MAX_LIMITED_AGENT_TOOL_CALLS       = "Max Tool Calls for Limited Agents"
 	EnvDesc_AGENT_PLANNING_STEP_ENABLED        = "Enable Task Planning (CE only)"
+	EnvDesc_DEAF_GUARD_ENABLED                 = "Enable Deaf Guard command classification"
+	EnvDesc_DEAF_GUARD_MODE                    = "Deaf Guard mode (log, warn, enforce)"
 
 	EnvDesc_SCRAPER_PUBLIC_URL                    = "Scraper Public URL"
 	EnvDesc_SCRAPER_PRIVATE_URL                   = "Scraper Private URL"

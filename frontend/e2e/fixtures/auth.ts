@@ -125,6 +125,8 @@ const ADMIN_PRIVILEGES = [
     'anonymize.call',
     'toolcalls.admin',
     'toolcalls.view',
+    'deafguard.view',
+    'deafguard.edit',
 ];
 
 const OAUTH_PROVIDERS = ['google', 'github'];
